@@ -891,12 +891,12 @@ dependencies = [
 
 [[package]]
 name = "auth-git2"
-version = "0.5.8"
+version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4888bf91cce63baf1670512d0f12b5d636179a4abbad6504812ac8ab124b3efe"
+checksum = "b27bb6074f62c8d4aa627a7b1de26d5af106868c573632207798dbf64a60b54f"
 dependencies = [
  "dirs",
- "git2 0.21.0",
+ "git2",
  "terminal-prompt",
 ]
 
@@ -1797,7 +1797,7 @@ dependencies = [
  "dialoguer",
  "env_logger",
  "fs-err",
- "git2 0.20.4",
+ "git2",
  "gix-config",
  "heck 0.5.0",
  "home",
@@ -3348,7 +3348,7 @@ dependencies = [
  "fs2",
  "futures-channel",
  "futures-util",
- "git2 0.20.4",
+ "git2",
  "grass",
  "handlebars",
  "home",
@@ -5621,18 +5621,6 @@ dependencies = [
  "openssl-probe 0.1.6",
  "openssl-sys",
  "url",
-]
-
-[[package]]
-name = "git2"
-version = "0.21.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ddddbf932745a6be37109b6112d3ee09696106f848449069d3a57bba937ab82e"
-dependencies = [
- "bitflags 2.12.1",
- "libc",
- "libgit2-sys",
- "log",
 ]
 
 [[package]]
