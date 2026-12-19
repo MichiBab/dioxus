@@ -1,5 +1,82 @@
 // A unified interface for setting attributes on a node
 
+// What a text field reported to the host in its `input` events (desktop and mobile, see
+// `handleEvent` in native.ts), oldest first, kept on the node (`dxReportedValues`). The host
+// answers each report with "set value to X" a render later; a correcting keyboard replaces a
+// word in several quick steps, so the answer to an earlier step can arrive after a later one
+// and must not overwrite it.
+type ReportedValue = { value: string; at: number };
+
+// An answer arrives within milliseconds; a field with `oninput` and no bound value never
+// gets one. These bounds keep its list from going stale.
+const REPORTED_VALUES_KEPT = 16;
+const REPORTED_VALUE_LIFETIME_MS = 2000;
+
+// Remember the text a field reports to the host in an `input` event. Only text fields keep
+// a list: a textarea, or an input other than a checkbox, radio button or file picker.
+export function rememberReportedValue(node: EventTarget, value: string) {
+  if (!isTextField(node)) {
+    return;
+  }
+  const field = node as any;
+  const reported: ReportedValue[] =
+    reportedValues(field) ?? (field.dxReportedValues = []);
+  reported.push({ value, at: performance.now() });
+  if (reported.length > REPORTED_VALUES_KEPT) {
+    reported.splice(0, reported.length - REPORTED_VALUES_KEPT);
+  }
+}
+
+function isTextField(node: any): boolean {
+  switch (node.tagName) {
+    case "TEXTAREA":
+      return true;
+    case "INPUT":
+      return (
+        node.type !== "checkbox" && node.type !== "radio" && node.type !== "file"
+      );
+    default:
+      return false;
+  }
+}
+
+// The node's reports without the expired ones, or undefined for a node that keeps none.
+function reportedValues(node: any): ReportedValue[] | undefined {
+  const reported: ReportedValue[] | undefined = node.dxReportedValues;
+  if (reported !== undefined) {
+    const now = performance.now();
+    let expired = 0;
+    while (
+      expired < reported.length &&
+      now - reported[expired].at > REPORTED_VALUE_LIFETIME_MS
+    ) {
+      expired++;
+    }
+    reported.splice(0, expired);
+  }
+  return reported;
+}
+
+// Whether "set value" only answers a report the field has moved on from: the reports up to
+// the answered one (the last match) are done, and newer ones remain. A text the field never
+// reported is the app's own (cleared after sending, corrected, cut) and ends the list.
+function answersOutdatedReport(node: HTMLElement, value: string): boolean {
+  const reported = reportedValues(node);
+  if (reported === undefined) {
+    return false;
+  }
+  let answered = reported.length - 1;
+  while (answered >= 0 && reported[answered].value !== value) {
+    answered--;
+  }
+  if (answered < 0) {
+    reported.length = 0;
+    return false;
+  }
+  reported.splice(0, answered + 1);
+  return reported.length > 0;
+}
+
 // this function should try and stay fast, if possible
 export function setAttributeInner(
   node: HTMLElement,
@@ -25,8 +102,9 @@ export function setAttributeInner(
       // If this is a option element, set the attribute normally
       if (node.tagName === "OPTION") {
         setAttributeDefault(node, field, value);
-      } else {
-        // Otherwise, set the property if it has changed
+      } else if (!answersOutdatedReport(node, value)) {
+        // Otherwise, set the property if it has changed, unless it answers what the
+        // field reported before its newer text
         // @ts-ignore
         if (node.value !== value) {
           // @ts-ignore

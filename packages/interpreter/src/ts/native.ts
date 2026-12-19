@@ -397,6 +397,12 @@ export class NativeInterpreter extends JSChannel_ {
         const element = getTargetId(target)!;
         const contents = serializeEvent(event, target);
 
+        // The host answers a text field's input with "set value" a render later, when the
+        // field may hold newer text: remember what it reported (see set_attribute.ts).
+        if (event.type === "input") {
+            this.rememberReportedValue(target, contents.value);
+        }
+
         // Handle the event on the virtualdom and then preventDefault if it also preventsDefault
         // Some listeners
         let body = {

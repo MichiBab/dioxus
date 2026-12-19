@@ -1,7 +1,7 @@
 // The root interpreter class that holds state about the mapping between DOM and VirtualDom
 // This always lives in the JS side of things, and is extended by the native and web interpreters
 
-import { setAttributeInner } from "./set_attribute";
+import { rememberReportedValue, setAttributeInner } from "./set_attribute";
 
 export type NodeId = number;
 
@@ -321,5 +321,12 @@ export class BaseInterpreter {
     ns: string
   ) {
     setAttributeInner(node, field, value, ns);
+  }
+
+  // native.ts reaches this through the base class, as the mutations reach `setAttributeInner`:
+  // the host loads native.js and this file into one module script, where a second bundled
+  // copy of set_attribute.ts would declare its functions twice.
+  rememberReportedValue(node: EventTarget, value: string) {
+    rememberReportedValue(node, value);
   }
 }
